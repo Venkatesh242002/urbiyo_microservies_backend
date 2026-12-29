@@ -6,10 +6,13 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 public class HomeController {
+    public HomeController() {
+        super();
+    }
 
-    @GetMapping
-    public ApiResponse HomeController(){
-        ApiResponse apiResponse = new ApiResponse("Hay everyone! i am user service of airline");
-        return  apiResponse;
+    @GetMapping({"/"})
+    public ApiResponse HomeController() {
+        ApiResponse apiResponse = new ApiResponse("hey everything! in user service of Flight Ops services");
+        return apiResponse;
     }
 }
