@@ -23,6 +23,10 @@
 	</description>
 
 	<dependencies>
+		<dependency>
+			<groupId>com.vlr</groupId>
+			<artifactId>common-lib</artifactId>
+		</dependency>
 
 		<!-- Spring MVC -->
 		<dependency>
