@@ -1,0 +1,29 @@
+server:
+  port: 8888
+
+spring:
+  application:
+    name: config-server
+
+  cloud:
+    config:
+      server:
+        git:
+          uri: https://github.com/Venkatesh242002/vlr-air-config.git
+          default-label: main
+          clone-on-start: true
+          username: ${GITHUB_USERNAME}
+          password: ${GITHUB_TOKEN}
+          force-pull: true
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+    register-with-eureka: true
+    fetch-registry: true
+    jersey:
+      enabled: false
+
+  instance:
+    prefer-ip-address: true
