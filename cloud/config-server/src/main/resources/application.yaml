@@ -9,7 +9,7 @@ spring:
     config:
       server:
         git:
-          uri: https://github.com/Venkatesh242002/vlr-air-config.git
+          uri: https://github.com/Venkatesh242002/urbiyo_config.git
           default-label: main
           clone-on-start: true
           username: ${GITHUB_USERNAME}
@@ -22,8 +22,6 @@ eureka:
       defaultZone: http://localhost:8761/eureka/
     register-with-eureka: true
     fetch-registry: true
-    jersey:
-      enabled: false
 
   instance:
     prefer-ip-address: true
