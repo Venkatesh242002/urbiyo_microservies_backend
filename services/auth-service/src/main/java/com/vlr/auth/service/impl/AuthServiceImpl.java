@@ -1,18 +1,25 @@
 package com.vlr.auth.service.impl;
 
 import com.vlr.auth.config.JwtProvider;
+import com.vlr.auth.mapper.UserMapper;
 import com.vlr.auth.model.AuthOutboxEvent;
 import com.vlr.auth.model.User;
 import com.vlr.auth.repository.AuthOutboxEventRepository;
 import com.vlr.auth.repository.UserRepository;
+import com.vlr.auth.security.TokenBlacklistService;
 import com.vlr.auth.service.AuthService;
 
+import com.vlr.auth.validation.UserRoleValidator;
 import com.vlr.enums.UserRole;
 import com.vlr.events.UserRegisteredEvent;
 import com.vlr.payload.dto.UserDTO;
+import com.vlr.payload.dto.UserResponse;
+import com.vlr.payload.request.LoginRequest;
 import com.vlr.payload.request.RegisterRequest;
 import com.vlr.payload.response.AuthResponse;
 
+import io.jsonwebtoken.JwtException;
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.http.HttpStatus;
@@ -21,18 +28,24 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 
+import com.vlr.auth.mapper.UserMapper;
+import com.vlr.payload.response.AuthDataResponse;
+import com.vlr.auth.validation.UserRoleValidator;
 @Service
 @RequiredArgsConstructor
 public class AuthServiceImpl implements AuthService {
+    private final UserMapper userMapper;
+    private final TokenBlacklistService tokenBlacklistService;
+
 
     private static final String USER_REGISTERED_TOPIC =
             "user.registered";
@@ -44,7 +57,7 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     @Transactional
-    public AuthResponse registration(RegisterRequest request) {
+    public AuthDataResponse registration(RegisterRequest request) {
 
         // 1. Validate password confirmation
         if (!request.getPassword()
@@ -90,11 +103,15 @@ public class AuthServiceImpl implements AuthService {
                 .passwordHash(
                         passwordEncoder.encode(request.getPassword())
                 )
-                .role(UserRole.CUSTOMER)
+                .roles(resolveRegistrationRoles(request.getRole()))
                 .lastLogin(LocalDateTime.now())
                 .build();
 
+        // ADD VALIDATION HERE
+        UserRoleValidator.validate(user.getRoles());
+
         User savedUser = userRepository.save(user);
+
 
         // 6. Create registration event
         UserRegisteredEvent event = new UserRegisteredEvent(
@@ -117,18 +134,20 @@ public class AuthServiceImpl implements AuthService {
         outboxRepository.save(outboxEvent);
 
         // 8. Generate JWT
+        List<SimpleGrantedAuthority> authorities =
+                savedUser.getRoles()
+                        .stream()
+                        .map(role -> new SimpleGrantedAuthority(
+                                "ROLE_" + role.name()
+                        ))
+                        .toList();
+
         Authentication authentication =
                 new UsernamePasswordAuthenticationToken(
                         savedUser.getEmail(),
                         null,
-                        List.of(
-                                new SimpleGrantedAuthority(
-                                        "ROLE_" +
-                                                savedUser.getRole().name()
-                                )
-                        )
+                        authorities
                 );
-
         String jwt = jwtProvider.generateToken(
                 authentication,
                 savedUser.getId()
@@ -141,15 +160,198 @@ public class AuthServiceImpl implements AuthService {
                 .lastName(savedUser.getLastName())
                 .email(savedUser.getEmail())
                 .mobile(savedUser.getMobile())
-                .role(savedUser.getRole())
+                .roles(savedUser.getRoles())
                 .lastLogin(savedUser.getLastLogin())
                 .build();
 
-        return new AuthResponse(
+        // Map database entity to safe response DTO
+        UserResponse userResponse = userMapper.toResponse(savedUser);
+
+// Combine JWT and user response
+        return new AuthDataResponse(
                 jwt,
-                "Registration successful",
-                "Welcome " + savedUser.getFirstName(),
-                userDTO
+                userResponse
         );
+    }
+
+    @Override
+    @Transactional
+    public AuthDataResponse login(LoginRequest request) {
+
+        // 1. Normalize email
+        String email = request.email()
+                .trim()
+                .toLowerCase(Locale.ROOT);
+
+        // 2. Find user
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.UNAUTHORIZED,
+                        "Invalid email or password"
+                ));
+
+        // 3. Verify password
+        if (!passwordEncoder.matches(
+                request.password(),
+                user.getPasswordHash()
+        )) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "Invalid email or password"
+            );
+        }
+
+        // 4. Update last login
+        user.setLastLogin(LocalDateTime.now());
+        User savedUser = userRepository.save(user);
+
+        // 5. Create authorities from database roles
+        List<SimpleGrantedAuthority> authorities =
+                savedUser.getRoles()
+                        .stream()
+                        .map(role -> new SimpleGrantedAuthority(
+                                "ROLE_" + role.name()
+                        ))
+                        .toList();
+
+        // 6. Create authentication object
+        Authentication authentication =
+                new UsernamePasswordAuthenticationToken(
+                        savedUser.getEmail(),
+                        null,
+                        authorities
+                );
+
+        // 7. Generate JWT
+        String jwt = jwtProvider.generateToken(
+                authentication,
+                savedUser.getId()
+        );
+
+        // 8. Return JWT and user profile
+        UserResponse userResponse =
+                userMapper.toResponse(savedUser);
+
+        return new AuthDataResponse(
+                jwt,
+                userResponse
+        );
+    }
+
+    @Override
+    @Transactional
+    public AuthDataResponse becomeSeller(UUID userId) {
+
+        // 1. Find authenticated user
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "User not found"
+                ));
+
+        // 2. Admin cannot become a seller
+        if (user.getRoles().contains(UserRole.ADMIN)) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Admin accounts cannot become sellers"
+            );
+        }
+
+        // 3. Preserve existing roles and add seller role
+        EnumSet<UserRole> roles =
+                EnumSet.of(UserRole.CUSTOMER);
+
+        if (user.getRoles() != null) {
+            roles.addAll(user.getRoles());
+        }
+
+        roles.add(UserRole.SELLER_OWNER);
+
+        // 4. Validate role combination
+        UserRoleValidator.validate(roles);
+
+        // 5. Save updated roles
+        user.setRoles(roles);
+
+        User savedUser = userRepository.save(user);
+
+        // 6. Generate updated JWT authorities
+        List<SimpleGrantedAuthority> authorities =
+                savedUser.getRoles()
+                        .stream()
+                        .map(role -> new SimpleGrantedAuthority(
+                                "ROLE_" + role.name()
+                        ))
+                        .toList();
+
+        Authentication authentication =
+                new UsernamePasswordAuthenticationToken(
+                        savedUser.getEmail(),
+                        null,
+                        authorities
+                );
+
+        // 7. Generate a new JWT containing seller role
+        String jwt = jwtProvider.generateToken(
+                authentication,
+                savedUser.getId()
+        );
+
+        // 8. Return updated profile and JWT
+        return new AuthDataResponse(
+                jwt,
+                userMapper.toResponse(savedUser)
+        );
+    }
+
+    @Override
+    public void logout(String token) {
+
+        try {
+
+            // Validate JWT signature and expiration
+            Instant expiration = jwtProvider.extractExpiration(token);
+
+            // Add token to Redis blacklist
+            tokenBlacklistService.revoke(
+                    token,
+                    expiration
+            );
+
+        } catch (JwtException | IllegalArgumentException ex) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "Invalid or expired JWT token"
+            );
+        }
+    }
+
+    private EnumSet<UserRole> resolveRegistrationRoles(
+            UserRole requestedRole
+    ) {
+
+        if (requestedRole == null) {
+            requestedRole = UserRole.CUSTOMER;
+        }
+
+        // ADMIN cannot register through public registration.
+        if (requestedRole == UserRole.ADMIN) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Admin registration is not allowed"
+            );
+        }
+
+        EnumSet<UserRole> roles =
+                EnumSet.of(UserRole.CUSTOMER);
+
+        if (requestedRole == UserRole.SELLER_OWNER) {
+            roles.add(UserRole.SELLER_OWNER);
+        }
+
+        UserRoleValidator.validate(roles);
+
+        return roles;
     }
 }

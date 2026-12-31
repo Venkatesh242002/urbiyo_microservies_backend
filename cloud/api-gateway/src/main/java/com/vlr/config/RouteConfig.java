@@ -9,15 +9,18 @@ import org.springframework.cloud.gateway.server.mvc.handler.HandlerFunctions;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.function.*;
-
+import java.util.UUID;
+import com.vlr.security.TokenBlacklistService;
 @Configuration
 @RequiredArgsConstructor
 public class RouteConfig {
 
     private final JwtUtil jwtUtil;
+    private final TokenBlacklistService tokenBlacklistService;
 
     // ------------------------------------------
     // 1. PUBLIC AUTH ROUTES
@@ -48,6 +51,10 @@ public class RouteConfig {
                         RequestPredicates.POST("/api/v1/auth/token/refresh"),
                         HandlerFunctions.http()
                 )
+                .route(
+                        RequestPredicates.POST("/api/v1/auth/token/refresh"),
+                        HandlerFunctions.http()
+                )
 
                 .route(
                         RequestPredicates.POST("/api/v1/auth/password/forgot"),
@@ -63,13 +70,13 @@ public class RouteConfig {
                         RequestPredicates.path("/api/v1/auth/verification/**"),
                         HandlerFunctions.http()
                 )
-
                 .filter(
                         LoadBalancerFilterFunctions.lb("auth-service")
                 )
 
                 .build();
     }
+
 
 
     // ------------------------------------------
@@ -116,6 +123,29 @@ public class RouteConfig {
                 .build();
     }
 
+    @Bean
+    @Order(1)
+    public RouterFunction<ServerResponse> becomeSellerRoutes() {
+
+        return GatewayRouterFunctions.route("become-seller-route")
+
+                .route(
+                        RequestPredicates.POST(
+                                "/api/v1/auth/become-seller"
+                        ),
+                        HandlerFunctions.http()
+                )
+
+                .filter(
+                        LoadBalancerFilterFunctions.lb("auth-service")
+                )
+
+                // JWT authentication is mandatory
+                .before(this::jwtAuthFilter)
+
+                .build();
+    }
+
 
     // ------------------------------------------
     // 3. CUSTOMER SERVICE ROUTES
@@ -126,6 +156,28 @@ public class RouteConfig {
     public RouterFunction<ServerResponse> customerServiceRoutes() {
 
         return GatewayRouterFunctions.route("customer-service-routes")
+
+                .route(
+                        RequestPredicates.path("/api/v1/customers/**"),
+                        HandlerFunctions.http()
+                )
+
+                .before(this::jwtAuthFilter)
+
+                .filter(
+                        LoadBalancerFilterFunctions.lb("customer-services")
+                )
+
+                .build();
+    } // ------------------------------------------
+    // 4. Vendor SERVICE ROUTES
+    // ------------------------------------------
+    // JWT required for customer operations.
+
+    @Bean
+    public RouterFunction<ServerResponse> vendorServiceRoutes() {
+
+        return GatewayRouterFunctions.route("vendor-service-routes")
 
                 .route(
                         RequestPredicates.path("/api/v1/customers/**"),
@@ -164,12 +216,20 @@ public class RouteConfig {
         if (token.isBlank() || !jwtUtil.isTokenValid(token)) {
             throw unauthorized();
         }
+        // Step 4: Check whether JWT has been revoked
+        if (tokenBlacklistService.isRevoked(token)) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "JWT token has been revoked. Please login again."
+            );
+        }
 
         try {
 
             String email = jwtUtil.extractEmail(token);
             String authorities = jwtUtil.extractAuthorities(token);
-            Long userId = jwtUtil.extractUserId(token);
+            UUID userId = jwtUtil.extractUserId(token);
 
             if (email == null ||
                     email.isBlank() ||

@@ -8,6 +8,8 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
+import java.util.Set;
+import java.util.UUID;
 
 @Data
 @Builder
@@ -15,7 +17,7 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 public class UserDTO {
 
-    private Long id;
+    private UUID id;
 
     private String firstName;
     private String lastName;
@@ -23,7 +25,6 @@ public class UserDTO {
     private String email;
     private String mobile;
 
-    private UserRole role;
-
+    private Set<UserRole> roles;
     private LocalDateTime lastLogin;
 }

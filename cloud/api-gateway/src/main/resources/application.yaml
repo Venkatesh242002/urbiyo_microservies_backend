@@ -1,16 +1,33 @@
+server:
+  port: 8080
+
 spring:
   application:
     name: api-gateway
 
-  config:
-    import: "configserver:http://localhost:8888"
+  # Redis
+  data:
+    redis:
+      host: localhost
+      port: 6379
 
-  security:
-    jwt:
-      secret: ${JWT_SECRET}
+#  config:
+#    import: "optional:configserver:http://localhost:8888"
 
-  eureka:
-    client:
-      service-url:
-        defaultZone: ${EUREKA_DEFAULT_ZONE:http://localhost:8761/eureka/}
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+    register-with-eureka: true
+    fetch-registry: true
+
+  instance:
+    prefer-ip-address: true
+
+# JWT configuration
+# Keep the same signing secret as Auth Service.
+#security:
+#  jwt:
+#    secret: ${JWT_SECRET}
 

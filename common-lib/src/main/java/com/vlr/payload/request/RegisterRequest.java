@@ -1,9 +1,7 @@
 package com.vlr.payload.request;
 
-import jakarta.validation.constraints.Email;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Pattern;
-import jakarta.validation.constraints.Size;
+import com.vlr.enums.UserRole;
+import jakarta.validation.constraints.*;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -37,4 +35,8 @@ public class RegisterRequest {
 
     @NotBlank(message = "Confirm password is required")
     private String confirmPassword;
+
+    @NotNull(message = "Role is required")
+    private UserRole role = UserRole.CUSTOMER;
+
 }

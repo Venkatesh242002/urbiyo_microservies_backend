@@ -1,4 +1,5 @@
 services:
+
   kafka:
     image: apache/kafka:4.2.2
     container_name: kafka
@@ -41,5 +42,19 @@ services:
     volumes:
       - kafka_data_v2:/var/lib/kafka/data
 
+  redis:
+    image: redis:7-alpine
+    container_name: urbiyo-redis
+    restart: unless-stopped
+
+    command: redis-server --appendonly yes
+
+    ports:
+      - "6379:6379"
+
+    volumes:
+      - urbiyo_redis_data:/data
+
 volumes:
   kafka_data_v2:
+  urbiyo_redis_data:

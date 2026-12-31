@@ -1,8 +1,12 @@
 com/vlr/payload/response/ApiResponse.class
 com/vlr/payload/response/AuthResponse.class
 com/vlr/events/UserRegisteredEvent.class
+com/vlr/payload/request/LoginRequest.class
 com/vlr/payload/dto/UserDTO$UserDTOBuilder.class
 com/vlr/payload/dto/UserDTO.class
 com/vlr/payload/request/RegisterRequest.class
+com/vlr/exception/GlobalExceptionHandler.class
 com/vlr/enums/UserRole.class
 com/vlr/CommonLibApplication.class
+com/vlr/payload/dto/UserResponse.class
+com/vlr/payload/response/AuthDataResponse.class

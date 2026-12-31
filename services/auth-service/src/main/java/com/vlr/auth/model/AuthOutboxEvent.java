@@ -7,6 +7,7 @@ import jakarta.persistence.*;
 import lombok.*;
 
 import java.time.Instant;
+import java.util.UUID;
 
 @Entity
 @Table(
@@ -35,8 +36,8 @@ public class AuthOutboxEvent {
     @Column(nullable = false)
     private String topic;
 
-    @Column(nullable = false)
-    private Long userId;
+    @Column(name = "user_id", nullable = false)
+    private UUID userId;
 
     private String firstName;
     private String lastName;

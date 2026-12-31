@@ -1,8 +1,16 @@
 package com.vlr.auth.config;
 
-public class JwtConstants {
+public final class JwtConstants {
 
-    public  static final String SECRET_KEY = "lansdlf223jj@dkjhfjkdhf&870676n@@134nmfndmfn";
+    private JwtConstants() {
+        // Prevent object creation
+    }
 
-    public static  final String TOKEN_PREFIX = "Bearer ";
+    public static final String SECRET_KEY =
+            "akljhdfkoiwuroi4u093488978977(*&(*&*(97(*&(*&(*&ojhfodkjhfoi";
+
+    public static final String TOKEN_PREFIX = "Bearer ";
+
+    // 24 hours
+    public static final long EXPIRATION_MS = 86400000L;
 }

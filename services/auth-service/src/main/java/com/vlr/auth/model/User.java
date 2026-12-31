@@ -6,21 +6,26 @@ import jakarta.persistence.*;
 
 import lombok.*;
 
+import org.hibernate.annotations.UuidGenerator;
+
 import java.time.LocalDateTime;
+import java.util.EnumSet;
+import java.util.Set;
+import java.util.UUID;
 
 @Entity
 @Table(
-    name = "auth_users",
-    uniqueConstraints = {
-        @UniqueConstraint(
-            name = "uk_auth_user_email",
-            columnNames = "email"
-        ),
-        @UniqueConstraint(
-            name = "uk_auth_user_mobile",
-            columnNames = "mobile"
-        )
-    }
+        name = "auth_users",
+        uniqueConstraints = {
+                @UniqueConstraint(
+                        name = "uk_auth_user_email",
+                        columnNames = "email"
+                ),
+                @UniqueConstraint(
+                        name = "uk_auth_user_mobile",
+                        columnNames = "mobile"
+                )
+        }
 )
 @Getter
 @Setter
@@ -30,8 +35,9 @@ import java.time.LocalDateTime;
 public class User {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    @UuidGenerator(style = UuidGenerator.Style.VERSION_7)
+    @Column(name = "id", nullable = false, updatable = false)
+    private UUID id;
 
     @Column(nullable = false)
     private String firstName;
@@ -48,9 +54,17 @@ public class User {
     @Column(name = "password_hash", nullable = false)
     private String passwordHash;
 
+    // One account can have multiple roles.
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(
+            name = "auth_user_roles",
+            joinColumns = @JoinColumn(name = "user_id")
+    )
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
-    private UserRole role;
+    @Column(name = "role", nullable = false)
+    @Builder.Default
+    private Set<UserRole> roles =
+            EnumSet.of(UserRole.CUSTOMER);
 
     private LocalDateTime lastLogin;
 

@@ -1,11 +1,12 @@
 package com.vlr.events;
 
 import java.time.Instant;
+import java.util.UUID;
 
 public record UserRegisteredEvent(
 
         String eventId,
-        Long userId,
+        UUID userId,
 
         String firstName,
         String lastName,

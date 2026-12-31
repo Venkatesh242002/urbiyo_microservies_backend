@@ -3,7 +3,6 @@ package com.vlr.auth.config;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.stereotype.Service;
@@ -16,7 +15,8 @@ import java.util.Collection;
 import java.util.Date;
 import java.util.Set;
 import java.util.TreeSet;
-
+import java.util.UUID;
+import io.jsonwebtoken.Claims;
 @Service
 public class JwtProvider {
 
@@ -24,19 +24,14 @@ public class JwtProvider {
 
     private final long expirationMs;
 
-    // Constructor injection for JWT configuration
-    public JwtProvider(
-            @Value("${JWT_SECRET}") String secret,
-            @Value("${security.jwt.expiration-ms:86400000}")
-            long expirationMs
-    ) {
+    public JwtProvider() {
 
-        // Convert secret into bytes
-        byte[] secretBytes = secret.getBytes(
-                StandardCharsets.UTF_8
-        );
+        // Read JWT configuration from JwtConstants
+        String secret = JwtConstants.SECRET_KEY;
 
-        // Validate secret length for HMAC-SHA
+        byte[] secretBytes = secret.getBytes(StandardCharsets.UTF_8);
+
+        // Validate JWT secret
         if (secretBytes.length < 32) {
             throw new IllegalArgumentException(
                     "JWT_SECRET must contain at least 32 bytes"
@@ -46,7 +41,8 @@ public class JwtProvider {
         // Generate signing key
         this.key = Keys.hmacShaKeyFor(secretBytes);
 
-        this.expirationMs = expirationMs;
+        // Read expiration from JwtConstants
+        this.expirationMs = JwtConstants.EXPIRATION_MS;
     }
 
     // =========================================
@@ -55,7 +51,7 @@ public class JwtProvider {
 
     public String generateToken(
             Authentication authentication,
-            Long userId
+            UUID userId
     ) {
 
         if (authentication == null || !authentication.isAuthenticated()) {
@@ -96,7 +92,7 @@ public class JwtProvider {
 
                 .claim("authorities", roles)
 
-                .claim("userId", userId)
+                .claim("userId", userId.toString())
 
                 // Sign JWT
                 .signWith(key)
@@ -116,10 +112,28 @@ public class JwtProvider {
         Set<String> authoritiesSet = new TreeSet<>();
 
         for (GrantedAuthority authority : authorities) {
-
             authoritiesSet.add(authority.getAuthority());
         }
 
         return String.join(",", authoritiesSet);
+    }
+
+    public Instant extractExpiration(String token) {
+
+        Claims claims = Jwts.parser()
+                .verifyWith(key)
+                .build()
+                .parseSignedClaims(token)
+                .getPayload();
+
+        Date expiration = claims.getExpiration();
+
+        if (expiration == null) {
+            throw new IllegalArgumentException(
+                    "Token expiration is missing"
+            );
+        }
+
+        return expiration.toInstant();
     }
 }
