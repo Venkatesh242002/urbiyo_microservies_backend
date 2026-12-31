@@ -8,6 +8,7 @@
         <option value="$PROJECT_DIR$/services/auth-service/pom.xml" />
         <option value="$PROJECT_DIR$/cloud/service-registry/pom.xml" />
         <option value="$PROJECT_DIR$/cloud/api-gateway/pom.xml" />
+        <option value="$PROJECT_DIR$/services/customer-services/pom.xml" />
       </list>
     </option>
   </component>

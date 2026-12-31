@@ -1,4 +1,4 @@
-package com.vlr.config;
+package com.vlr.auth.config;
 
 public class JwtConstants {
 

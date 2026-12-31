@@ -1,1 +1,14 @@
+# Environment secrets
 .env
+.env.*
+!.env.example
+
+# Maven generated files
+**/target/
+
+# IDE
+.idea/
+*.iml
+
+# Build output
+/out/

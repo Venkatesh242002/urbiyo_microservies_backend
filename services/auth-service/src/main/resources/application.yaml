@@ -8,3 +8,14 @@ spring:
 
   config:
     import: "configserver:http://localhost:8888"
+
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9094}
+
+security:
+  jwt:
+    expiration-ms: 86400000
+
+app:
+  outbox:
+    publish-delay-ms: 1000

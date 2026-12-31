@@ -1,4 +1,29 @@
 package com.vlr.payload.dto;
 
+import com.vlr.enums.UserRole;
+
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+import java.time.LocalDateTime;
+
+@Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
 public class UserDTO {
+
+    private Long id;
+
+    private String firstName;
+    private String lastName;
+
+    private String email;
+    private String mobile;
+
+    private UserRole role;
+
+    private LocalDateTime lastLogin;
 }
