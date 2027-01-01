@@ -1,6 +1,6 @@
 package com.vlr.customer.services;
 
-import com.vlr.payload.request.AddressRequest;
+import com.vlr.payload.request.CustomAddressRequest;
 import com.vlr.payload.response.AddressResponse;
 
 import java.util.List;
@@ -14,13 +14,13 @@ public interface CustomerAddressService {
 
     AddressResponse addAddress(
             UUID authUserId,
-            AddressRequest request
+            CustomAddressRequest request
     );
 
     AddressResponse updateAddress(
             UUID authUserId,
             Long addressId,
-            AddressRequest request
+            CustomAddressRequest request
     );
 
     void deleteAddress(UUID authUserId, Long addressId);

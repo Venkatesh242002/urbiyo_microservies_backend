@@ -1,7 +1,7 @@
 package com.vlr.customer.services.impl;
 
 import com.vlr.customer.services.CustomerAddressService;
-import com.vlr.payload.request.AddressRequest;
+import com.vlr.payload.request.CustomAddressRequest;
 import com.vlr.payload.response.AddressResponse;
 import com.vlr.customer.model.Customer;
 import com.vlr.customer.model.CustomerAddress;
@@ -57,7 +57,7 @@ public class CustomerAddressServiceImpl
     @Override
     public AddressResponse addAddress(
             UUID authUserId,
-            AddressRequest request
+            CustomAddressRequest request
     ) {
 
         Customer customer = getCustomer(authUserId);
@@ -95,7 +95,7 @@ public class CustomerAddressServiceImpl
     public AddressResponse updateAddress(
             UUID authUserId,
             Long addressId,
-            AddressRequest request
+            CustomAddressRequest request
     ) {
 
         Customer customer = getCustomer(authUserId);

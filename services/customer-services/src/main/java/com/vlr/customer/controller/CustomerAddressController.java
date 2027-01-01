@@ -1,7 +1,7 @@
 package com.vlr.customer.controller;
 
 import com.vlr.customer.services.CustomerAddressService;
-import com.vlr.payload.request.AddressRequest;
+import com.vlr.payload.request.CustomAddressRequest;
 import com.vlr.payload.response.AddressResponse;
 import com.vlr.payload.response.ApiResponse;
 
@@ -67,7 +67,7 @@ public class CustomerAddressController {
     @PostMapping
     public ResponseEntity<ApiResponse<AddressResponse>> addAddress(
             @RequestHeader("X-User-Id") UUID authUserId,
-            @Valid @RequestBody AddressRequest request
+            @Valid @RequestBody CustomAddressRequest request
     ) {
 
         AddressResponse response =
@@ -91,7 +91,7 @@ public class CustomerAddressController {
     public ResponseEntity<ApiResponse<AddressResponse>> updateAddress(
             @RequestHeader("X-User-Id") UUID authUserId,
             @PathVariable Long addressId,
-            @Valid @RequestBody AddressRequest request
+            @Valid @RequestBody CustomAddressRequest request
     ) {
 
         AddressResponse response =
