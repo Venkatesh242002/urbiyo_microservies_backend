@@ -134,6 +134,11 @@ public class RouteConfig {
                                 "/api/v1/auth/become-seller"
                         ),
                         HandlerFunctions.http()
+                ) .route(
+                        RequestPredicates.POST(
+                                "/api/v1/auth/vendor/registration"
+                        ),
+                        HandlerFunctions.http()
                 )
 
                 .filter(

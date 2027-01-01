@@ -5,7 +5,6 @@ import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import javax.crypto.SecretKey;
@@ -17,8 +16,7 @@ public class JwtUtil {
 
     private final SecretKey key;
 
-    public JwtUtil(
-    ) {
+    public JwtUtil() {
 
         // Read JWT configuration from JwtConstants
         String secret = JwtConstant.SECRET_KEY;
@@ -27,8 +25,7 @@ public class JwtUtil {
 
         if (secretBytes.length < 32) {
             throw new IllegalArgumentException(
-                    "JWT_SECRET must contain at least 32 bytes"
-            );
+                    "JWT_SECRET must contain at least 32 bytes");
         }
 
         this.key = Keys.hmacShaKeyFor(secretBytes);
@@ -62,8 +59,7 @@ public class JwtUtil {
 
         if (userId == null || userId.isBlank()) {
             throw new IllegalArgumentException(
-                    "Missing userId claim"
-            );
+                    "Missing userId claim");
         }
 
         try {
@@ -71,8 +67,7 @@ public class JwtUtil {
         } catch (IllegalArgumentException exception) {
             throw new IllegalArgumentException(
                     "Invalid UUID userId claim",
-                    exception
-            );
+                    exception);
         }
     }
 

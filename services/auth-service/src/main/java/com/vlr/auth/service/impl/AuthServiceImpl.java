@@ -13,10 +13,9 @@ import com.vlr.auth.validation.UserRoleValidator;
 import com.vlr.enums.UserRole;
 import com.vlr.events.UserRegisteredEvent;
 import com.vlr.payload.dto.UserDTO;
-import com.vlr.payload.dto.UserResponse;
+import com.vlr.payload.response.UserResponse;
 import com.vlr.payload.request.LoginRequest;
 import com.vlr.payload.request.RegisterRequest;
-import com.vlr.payload.response.AuthResponse;
 
 import io.jsonwebtoken.JwtException;
 import jakarta.transaction.Transactional;
@@ -37,9 +36,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 
-import com.vlr.auth.mapper.UserMapper;
 import com.vlr.payload.response.AuthDataResponse;
-import com.vlr.auth.validation.UserRoleValidator;
 @Service
 @RequiredArgsConstructor
 public class AuthServiceImpl implements AuthService {

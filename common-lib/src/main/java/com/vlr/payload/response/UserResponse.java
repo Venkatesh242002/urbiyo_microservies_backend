@@ -1,4 +1,4 @@
-package com.vlr.payload.dto;
+package com.vlr.payload.response;
 
 import com.vlr.enums.UserRole;
 

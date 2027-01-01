@@ -2,7 +2,7 @@ package com.vlr.auth.mapper;
 
 import com.vlr.auth.model.User;
 import com.vlr.enums.UserRole;
-import com.vlr.payload.dto.UserResponse;
+import com.vlr.payload.response.UserResponse;
 
 import org.springframework.stereotype.Component;
 
