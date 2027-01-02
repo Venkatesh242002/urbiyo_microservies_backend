@@ -110,7 +110,7 @@ public class AddressController {
         );
     }
 
-    @PatchMapping("/customer-addresses/{addressId}/default")
+    @PutMapping("/customer-addresses/{addressId}/default")
     public ResponseEntity<ApiResponse<CustomerAddressResponse>> setDefaultCustomerAddress(
             @RequestHeader("X-User-Id") UUID customerAuthUserId,
             @PathVariable Long addressId

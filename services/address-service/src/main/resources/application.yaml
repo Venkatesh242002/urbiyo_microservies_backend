@@ -6,7 +6,7 @@ spring:
     name: address-services
 
   datasource:
-    url: jdbc:mysql://localhost:3306/urbiyo_address_db
+    url: ${DB_URL:jdbc:mysql://localhost:3306/urbiyo_business_db}
     username: root
     password: root12345
     driver-class-name: com.mysql.cj.jdbc.Driver

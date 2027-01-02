@@ -1,4 +1,4 @@
-package com.vlr.business_service;
+package com.vlr.business;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;

@@ -17,6 +17,9 @@
 
     <modules>
         <module>auth-service</module>
+        <module>customer-services</module>
+        <module>address-service</module>
+        <module>business-service</module>
     </modules>
     <dependencies>
         <dependency>

@@ -200,24 +200,26 @@ public class RouteConfig {
 
                 .build();
     } // ------------------------------------------
-    // 5. Vendor SERVICE ROUTES
+    // 5.  Business service (Vendor SERVICE ROUTES)
     // ------------------------------------------
     // JWT required for customer operations.
 
     @Bean
-    public RouterFunction<ServerResponse> vendorServiceRoutes() {
+    public RouterFunction<ServerResponse> businessServiceRoutes() {
 
-        return GatewayRouterFunctions.route("vendor-service-routes")
+        return GatewayRouterFunctions.route("business-service-routes")
 
                 .route(
-                        RequestPredicates.path("/api/v1/customers/**"),
+                        RequestPredicates.path(
+                                "/api/v1/business/stores/**"
+                        ),
                         HandlerFunctions.http()
                 )
 
                 .before(this::jwtAuthFilter)
 
                 .filter(
-                        LoadBalancerFilterFunctions.lb("customer-services")
+                        LoadBalancerFilterFunctions.lb("business-services")
                 )
 
                 .build();

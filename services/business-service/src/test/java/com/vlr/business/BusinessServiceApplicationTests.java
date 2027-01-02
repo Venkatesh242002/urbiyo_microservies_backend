@@ -1,4 +1,4 @@
-package com.vlr.business_service;
+package com.vlr.business;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;

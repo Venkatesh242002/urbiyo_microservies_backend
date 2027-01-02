@@ -1,5 +1,6 @@
 /Users/venkateshrathod/urbiyo/backend/urbiyo microservice/Microservices/common-lib/src/main/java/com/vlr/CommonLibApplication.java
 /Users/venkateshrathod/urbiyo/backend/urbiyo microservice/Microservices/common-lib/src/main/java/com/vlr/enums/AddressOwnerType.java
+/Users/venkateshrathod/urbiyo/backend/urbiyo microservice/Microservices/common-lib/src/main/java/com/vlr/enums/BusinessVerificationStatus.java
 /Users/venkateshrathod/urbiyo/backend/urbiyo microservice/Microservices/common-lib/src/main/java/com/vlr/enums/Gender.java
 /Users/venkateshrathod/urbiyo/backend/urbiyo microservice/Microservices/common-lib/src/main/java/com/vlr/enums/KycStatus.java
 /Users/venkateshrathod/urbiyo/backend/urbiyo microservice/Microservices/common-lib/src/main/java/com/vlr/enums/UserRole.java
@@ -9,6 +10,7 @@
 /Users/venkateshrathod/urbiyo/backend/urbiyo microservice/Microservices/common-lib/src/main/java/com/vlr/payload/request/CustomerAddressRequest.java
 /Users/venkateshrathod/urbiyo/backend/urbiyo microservice/Microservices/common-lib/src/main/java/com/vlr/payload/request/LoginRequest.java
 /Users/venkateshrathod/urbiyo/backend/urbiyo microservice/Microservices/common-lib/src/main/java/com/vlr/payload/request/RegisterRequest.java
+/Users/venkateshrathod/urbiyo/backend/urbiyo microservice/Microservices/common-lib/src/main/java/com/vlr/payload/request/StoreOnboardingRequest.java
 /Users/venkateshrathod/urbiyo/backend/urbiyo microservice/Microservices/common-lib/src/main/java/com/vlr/payload/request/UpdateCustomerRequest.java
 /Users/venkateshrathod/urbiyo/backend/urbiyo microservice/Microservices/common-lib/src/main/java/com/vlr/payload/request/VendorAddressRequest.java
 /Users/venkateshrathod/urbiyo/backend/urbiyo microservice/Microservices/common-lib/src/main/java/com/vlr/payload/response/AddressResponse.java
@@ -17,5 +19,6 @@
 /Users/venkateshrathod/urbiyo/backend/urbiyo microservice/Microservices/common-lib/src/main/java/com/vlr/payload/response/AuthResponse.java
 /Users/venkateshrathod/urbiyo/backend/urbiyo microservice/Microservices/common-lib/src/main/java/com/vlr/payload/response/CustomerAddressResponse.java
 /Users/venkateshrathod/urbiyo/backend/urbiyo microservice/Microservices/common-lib/src/main/java/com/vlr/payload/response/CustomerResponse.java
+/Users/venkateshrathod/urbiyo/backend/urbiyo microservice/Microservices/common-lib/src/main/java/com/vlr/payload/response/StoreResponse.java
 /Users/venkateshrathod/urbiyo/backend/urbiyo microservice/Microservices/common-lib/src/main/java/com/vlr/payload/response/UserResponse.java
 /Users/venkateshrathod/urbiyo/backend/urbiyo microservice/Microservices/common-lib/src/main/java/com/vlr/payload/response/VendorAddressResponse.java
