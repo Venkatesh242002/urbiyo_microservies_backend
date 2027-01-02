@@ -1,25 +1,32 @@
 package com.vlr.payload.request;
 
-import com.vlr.enums.UserRole;
 import jakarta.validation.constraints.*;
-
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+/**
+ * Request DTO for normal customer registration.
+ *
+ * The role is not received from the client.
+ * AuthService always assigns CUSTOMER for this endpoint.
+ */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 public class RegisterRequest {
 
     @NotBlank(message = "First name is required")
+    @Size(max = 100, message = "First name cannot exceed 100 characters")
     private String firstName;
 
     @NotBlank(message = "Last name is required")
+    @Size(max = 100, message = "Last name cannot exceed 100 characters")
     private String lastName;
 
     @NotBlank(message = "Email is required")
     @Email(message = "Enter a valid email")
+    @Size(max = 254)
     private String email;
 
     @NotBlank(message = "Mobile number is required")
@@ -30,13 +37,13 @@ public class RegisterRequest {
     private String mobile;
 
     @NotBlank(message = "Password is required")
-    @Size(min = 8, message = "Password must contain at least 8 characters")
+    @Size(
+            min = 8,
+            max = 72,
+            message = "Password must contain between 8 and 72 characters"
+    )
     private String password;
 
     @NotBlank(message = "Confirm password is required")
     private String confirmPassword;
-
-    @NotNull(message = "Role is required")
-    private UserRole role = UserRole.CUSTOMER;
-
 }

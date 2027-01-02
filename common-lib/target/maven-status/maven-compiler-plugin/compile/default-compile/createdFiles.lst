@@ -23,4 +23,5 @@ com/vlr/enums/AddressOwnerType.class
 com/vlr/payload/request/VendorAddressRequest.class
 com/vlr/exception/GlobalExceptionHandler.class
 com/vlr/payload/request/StoreOnboardingRequest.class
+com/vlr/payload/request/VendorRegisterRequest.class
 com/vlr/payload/response/CustomerResponse.class

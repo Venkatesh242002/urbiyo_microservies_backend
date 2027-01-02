@@ -13,6 +13,7 @@
 /Users/venkateshrathod/urbiyo/backend/urbiyo microservice/Microservices/common-lib/src/main/java/com/vlr/payload/request/StoreOnboardingRequest.java
 /Users/venkateshrathod/urbiyo/backend/urbiyo microservice/Microservices/common-lib/src/main/java/com/vlr/payload/request/UpdateCustomerRequest.java
 /Users/venkateshrathod/urbiyo/backend/urbiyo microservice/Microservices/common-lib/src/main/java/com/vlr/payload/request/VendorAddressRequest.java
+/Users/venkateshrathod/urbiyo/backend/urbiyo microservice/Microservices/common-lib/src/main/java/com/vlr/payload/request/VendorRegisterRequest.java
 /Users/venkateshrathod/urbiyo/backend/urbiyo microservice/Microservices/common-lib/src/main/java/com/vlr/payload/response/AddressResponse.java
 /Users/venkateshrathod/urbiyo/backend/urbiyo microservice/Microservices/common-lib/src/main/java/com/vlr/payload/response/ApiResponse.java
 /Users/venkateshrathod/urbiyo/backend/urbiyo microservice/Microservices/common-lib/src/main/java/com/vlr/payload/response/AuthDataResponse.java

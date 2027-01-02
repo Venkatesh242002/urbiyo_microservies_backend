@@ -70,6 +70,17 @@ public class RouteConfig {
                         RequestPredicates.path("/api/v1/auth/verification/**"),
                         HandlerFunctions.http()
                 )
+                // Vendor registration: no JWT required.
+                .route(
+                        RequestPredicates.POST("/api/v1/auth/vendor/register"),
+                        HandlerFunctions.http()
+                )
+
+// Vendor login: no JWT required.
+                .route(
+                        RequestPredicates.POST("/api/v1/auth/vendor/login"),
+                        HandlerFunctions.http()
+                )
                 .filter(
                         LoadBalancerFilterFunctions.lb("auth-service")
                 )

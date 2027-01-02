@@ -8,17 +8,19 @@ import com.vlr.auth.repository.AuthOutboxEventRepository;
 import com.vlr.auth.repository.UserRepository;
 import com.vlr.auth.security.TokenBlacklistService;
 import com.vlr.auth.service.AuthService;
-
 import com.vlr.auth.validation.UserRoleValidator;
+
 import com.vlr.enums.UserRole;
 import com.vlr.events.UserRegisteredEvent;
-import com.vlr.payload.dto.UserDTO;
-import com.vlr.payload.response.UserResponse;
+
 import com.vlr.payload.request.LoginRequest;
 import com.vlr.payload.request.RegisterRequest;
+import com.vlr.payload.request.VendorRegisterRequest;
+import com.vlr.payload.response.AuthDataResponse;
 
 import io.jsonwebtoken.JwtException;
 import jakarta.transaction.Transactional;
+
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.http.HttpStatus;
@@ -34,31 +36,116 @@ import java.time.LocalDateTime;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.UUID;
 
-import com.vlr.payload.response.AuthDataResponse;
 @Service
 @RequiredArgsConstructor
 public class AuthServiceImpl implements AuthService {
+
+    private static final String USER_REGISTERED_TOPIC = "user.registered";
+
+    private final UserRepository userRepository;
+    private final AuthOutboxEventRepository outboxRepository;
+
+    private final PasswordEncoder passwordEncoder;
+    private final JwtProvider jwtProvider;
     private final UserMapper userMapper;
     private final TokenBlacklistService tokenBlacklistService;
 
 
-    private static final String USER_REGISTERED_TOPIC =
-            "user.registered";
-
-    private final UserRepository userRepository;
-    private final AuthOutboxEventRepository outboxRepository;
-    private final PasswordEncoder passwordEncoder;
-    private final JwtProvider jwtProvider;
+    // =========================================================
+    // 1. CUSTOMER REGISTRATION
+    // =========================================================
 
     @Override
     @Transactional
     public AuthDataResponse registration(RegisterRequest request) {
 
-        // 1. Validate password confirmation
-        if (!request.getPassword()
-                .equals(request.getConfirmPassword())) {
+        /*
+         * Customer registration always receives CUSTOMER role.
+         *
+         * We do not accept the role from the request body.
+         */
+        return registerAccount(
+                request.getFirstName(),
+                request.getLastName(),
+                request.getEmail(),
+                request.getMobile(),
+                request.getPassword(),
+                request.getConfirmPassword(),
+                EnumSet.of(UserRole.CUSTOMER)
+        );
+    }
+
+
+    // =========================================================
+    // 2. VENDOR REGISTRATION
+    // =========================================================
+
+    @Override
+    @Transactional
+    public AuthDataResponse vendorRegistration(
+            VendorRegisterRequest request
+    ) {
+
+        /*
+         * Vendor accounts receive two roles:
+         *
+         * CUSTOMER:
+         * The vendor can also use the customer application.
+         *
+         * SELLER_OWNER:
+         * Allows access to seller/vendor functionality.
+         *
+         * Both roles are assigned by the backend.
+         */
+        return registerAccount(
+                request.getFirstName(),
+                request.getLastName(),
+                request.getEmail(),
+                request.getMobile(),
+                request.getPassword(),
+                request.getConfirmPassword(),
+                EnumSet.of(
+                        UserRole.CUSTOMER,
+                        UserRole.SELLER_OWNER
+                )
+        );
+    }
+
+
+    // =========================================================
+    // 3. SHARED REGISTRATION METHOD
+    // =========================================================
+
+    /**
+     * Shared logic for customer and vendor registration.
+     *
+     * This method performs:
+     * 1. Password confirmation validation.
+     * 2. Email and mobile normalization.
+     * 3. Duplicate email/mobile checks.
+     * 4. BCrypt password encryption.
+     * 5. User and role persistence.
+     * 6. Kafka outbox event creation.
+     * 7. JWT generation.
+     *
+     * The caller determines the roles. The client never does.
+     */
+    private AuthDataResponse registerAccount(
+            String firstName,
+            String lastName,
+            String emailInput,
+            String mobileInput,
+            String password,
+            String confirmPassword,
+            EnumSet<UserRole> assignedRoles
+    ) {
+
+        // 1. Make sure both password fields match.
+        if (password == null
+                || !Objects.equals(password, confirmPassword)) {
 
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
@@ -66,15 +153,16 @@ public class AuthServiceImpl implements AuthService {
             );
         }
 
-        // 2. Normalize email and mobile
-        String email = request.getEmail()
+        // 2. Normalize input to avoid duplicate accounts
+        // caused by uppercase emails or surrounding whitespace.
+        String normalizedEmail = emailInput
                 .trim()
                 .toLowerCase(Locale.ROOT);
 
-        String mobile = request.getMobile().trim();
+        String normalizedMobile = mobileInput.trim();
 
-        // 3. Check duplicate email
-        if (userRepository.existsByEmail(email)) {
+        // 3. Check whether email is already registered.
+        if (userRepository.existsByEmail(normalizedEmail)) {
 
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT,
@@ -82,8 +170,8 @@ public class AuthServiceImpl implements AuthService {
             );
         }
 
-        // 4. Check duplicate mobile
-        if (userRepository.existsByMobile(mobile)) {
+        // 4. Check whether mobile number is already registered.
+        if (userRepository.existsByMobile(normalizedMobile)) {
 
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT,
@@ -91,26 +179,35 @@ public class AuthServiceImpl implements AuthService {
             );
         }
 
-        // 5. Create Auth User
+        // 5. Validate the roles assigned by the backend.
+        UserRoleValidator.validate(assignedRoles);
+
+        // 6. Create the user entity.
+        // Password is stored only as a BCrypt hash.
         User user = User.builder()
-                .firstName(request.getFirstName().trim())
-                .lastName(request.getLastName().trim())
-                .email(email)
-                .mobile(mobile)
+                .firstName(firstName.trim())
+                .lastName(lastName.trim())
+                .email(normalizedEmail)
+                .mobile(normalizedMobile)
                 .passwordHash(
-                        passwordEncoder.encode(request.getPassword())
+                        passwordEncoder.encode(password)
                 )
-                .roles(resolveRegistrationRoles(request.getRole()))
+                .roles(EnumSet.copyOf(assignedRoles))
                 .lastLogin(LocalDateTime.now())
                 .build();
 
-        // ADD VALIDATION HERE
-        UserRoleValidator.validate(user.getRoles());
-
+        // 7. Save the user and generate its UUID.
         User savedUser = userRepository.save(user);
 
-
-        // 6. Create registration event
+        /*
+         * 8. Create the registration event.
+         *
+         * The event is saved in the outbox table.
+         * It is published to Kafka by your existing OutboxPublisher.
+         *
+         * This keeps event publishing separate from the registration
+         * request and preserves your existing transactional design.
+         */
         UserRegisteredEvent event = new UserRegisteredEvent(
                 UUID.randomUUID().toString(),
                 savedUser.getId(),
@@ -121,234 +218,242 @@ public class AuthServiceImpl implements AuthService {
                 Instant.now()
         );
 
-        // 7. Save outbox event in the same DB transaction
-        AuthOutboxEvent outboxEvent =
-                AuthOutboxEvent.from(
-                        event,
-                        USER_REGISTERED_TOPIC
-                );
+        AuthOutboxEvent outboxEvent = AuthOutboxEvent.from(
+                event,
+                USER_REGISTERED_TOPIC
+        );
 
         outboxRepository.save(outboxEvent);
 
-        // 8. Generate JWT
-        List<SimpleGrantedAuthority> authorities =
-                savedUser.getRoles()
-                        .stream()
-                        .map(role -> new SimpleGrantedAuthority(
-                                "ROLE_" + role.name()
-                        ))
-                        .toList();
-
-        Authentication authentication =
-                new UsernamePasswordAuthenticationToken(
-                        savedUser.getEmail(),
-                        null,
-                        authorities
-                );
-        String jwt = jwtProvider.generateToken(
-                authentication,
-                savedUser.getId()
-        );
-
-        // 9. Build response without password
-        UserDTO userDTO = UserDTO.builder()
-                .id(savedUser.getId())
-                .firstName(savedUser.getFirstName())
-                .lastName(savedUser.getLastName())
-                .email(savedUser.getEmail())
-                .mobile(savedUser.getMobile())
-                .roles(savedUser.getRoles())
-                .lastLogin(savedUser.getLastLogin())
-                .build();
-
-        // Map database entity to safe response DTO
-        UserResponse userResponse = userMapper.toResponse(savedUser);
-
-// Combine JWT and user response
-        return new AuthDataResponse(
-                jwt,
-                userResponse
-        );
+        // 9. Generate JWT and return the saved user profile.
+        return createAuthResponse(savedUser);
     }
+
+
+    // =========================================================
+    // 4. GENERAL LOGIN
+    // =========================================================
 
     @Override
     @Transactional
     public AuthDataResponse login(LoginRequest request) {
 
-        // 1. Normalize email
-        String email = request.email()
+        /*
+         * General login accepts any existing account
+         * with valid email and password.
+         *
+         * This preserves your current login behaviour.
+         */
+        return authenticateUser(request, null);
+    }
+
+
+    // =========================================================
+    // 5. VENDOR LOGIN
+    // =========================================================
+
+    @Override
+    @Transactional
+    public AuthDataResponse vendorLogin(LoginRequest request) {
+
+        /*
+         * Vendor login requires SELLER_OWNER role.
+         *
+         * A valid customer account without SELLER_OWNER
+         * cannot use the vendor login endpoint.
+         */
+        return authenticateUser(
+                request,
+                UserRole.SELLER_OWNER
+        );
+    }
+
+
+    // =========================================================
+    // 6. SHARED AUTHENTICATION METHOD
+    // =========================================================
+
+    /**
+     * Shared login logic.
+     *
+     * requiredRole:
+     * null = normal login
+     * SELLER_OWNER = vendor-only login
+     *
+     * Both endpoints use the same password verification,
+     * last-login update and JWT generation.
+     */
+    private AuthDataResponse authenticateUser(
+            LoginRequest request,
+            UserRole requiredRole
+    ) {
+
+        // 1. Normalize the email address.
+        String normalizedEmail = request.email()
                 .trim()
                 .toLowerCase(Locale.ROOT);
 
-        // 2. Find user
-        User user = userRepository.findByEmail(email)
+        // 2. Find the account using email.
+        User user = userRepository.findByEmail(normalizedEmail)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.UNAUTHORIZED,
                         "Invalid email or password"
                 ));
 
-        // 3. Verify password
+        // 3. Verify the password against the BCrypt hash.
         if (!passwordEncoder.matches(
                 request.password(),
                 user.getPasswordHash()
         )) {
+
             throw new ResponseStatusException(
                     HttpStatus.UNAUTHORIZED,
                     "Invalid email or password"
             );
         }
 
-        // 4. Update last login
+        // 4. Check required role after successful authentication.
+        if (requiredRole != null
+                && (user.getRoles() == null
+                || !user.getRoles().contains(requiredRole))) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "This account does not have vendor access"
+            );
+        }
+
+        // 5. Update the last login timestamp.
         user.setLastLogin(LocalDateTime.now());
+
         User savedUser = userRepository.save(user);
 
-        // 5. Create authorities from database roles
+        // 6. Generate a JWT and return the user profile.
+        return createAuthResponse(savedUser);
+    }
+
+
+    // =========================================================
+    // 7. SHARED JWT AND AUTH RESPONSE CREATION
+    // =========================================================
+
+    /**
+     * Generates JWT authorities directly from the roles
+     * stored in the database.
+     *
+     * The response does not expose the password hash.
+     */
+    private AuthDataResponse createAuthResponse(User user) {
+
+        // A valid account must have at least one role.
+        if (user.getRoles() == null || user.getRoles().isEmpty()) {
+
+            throw new IllegalStateException(
+                    "User has no assigned roles. User ID: " + user.getId()
+            );
+        }
+
+        // Convert database roles into Spring Security authorities.
         List<SimpleGrantedAuthority> authorities =
-                savedUser.getRoles()
+                user.getRoles()
                         .stream()
                         .map(role -> new SimpleGrantedAuthority(
                                 "ROLE_" + role.name()
                         ))
                         .toList();
 
-        // 6. Create authentication object
+        // Create authenticated Spring Security principal.
         Authentication authentication =
                 new UsernamePasswordAuthenticationToken(
-                        savedUser.getEmail(),
+                        user.getEmail(),
                         null,
                         authorities
                 );
 
-        // 7. Generate JWT
+        // Generate token containing user ID and role authorities.
         String jwt = jwtProvider.generateToken(
                 authentication,
-                savedUser.getId()
+                user.getId()
         );
 
-        // 8. Return JWT and user profile
-        UserResponse userResponse =
-                userMapper.toResponse(savedUser);
-
+        // Map entity into safe response DTO.
         return new AuthDataResponse(
                 jwt,
-                userResponse
+                userMapper.toResponse(user)
         );
     }
+
+
+    // =========================================================
+    // 8. EXISTING CUSTOMER -> SELLER CONVERSION
+    // =========================================================
 
     @Override
     @Transactional
     public AuthDataResponse becomeSeller(UUID userId) {
 
-        // 1. Find authenticated user
+        // 1. Find the currently authenticated user.
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
                         "User not found"
                 ));
 
-        // 2. Admin cannot become a seller
-        if (user.getRoles().contains(UserRole.ADMIN)) {
+        // 2. Start with CUSTOMER and preserve existing roles.
+        EnumSet<UserRole> roles = EnumSet.of(UserRole.CUSTOMER);
+
+        if (user.getRoles() != null) {
+            roles.addAll(user.getRoles());
+        }
+
+        // 3. An administrator must never be converted into a seller.
+        if (roles.contains(UserRole.ADMIN)) {
+
             throw new ResponseStatusException(
                     HttpStatus.FORBIDDEN,
                     "Admin accounts cannot become sellers"
             );
         }
 
-        // 3. Preserve existing roles and add seller role
-        EnumSet<UserRole> roles =
-                EnumSet.of(UserRole.CUSTOMER);
-
-        if (user.getRoles() != null) {
-            roles.addAll(user.getRoles());
-        }
-
+        // 4. Add seller role without removing other roles.
         roles.add(UserRole.SELLER_OWNER);
 
-        // 4. Validate role combination
         UserRoleValidator.validate(roles);
 
-        // 5. Save updated roles
+        // 5. Save updated roles.
         user.setRoles(roles);
 
         User savedUser = userRepository.save(user);
 
-        // 6. Generate updated JWT authorities
-        List<SimpleGrantedAuthority> authorities =
-                savedUser.getRoles()
-                        .stream()
-                        .map(role -> new SimpleGrantedAuthority(
-                                "ROLE_" + role.name()
-                        ))
-                        .toList();
-
-        Authentication authentication =
-                new UsernamePasswordAuthenticationToken(
-                        savedUser.getEmail(),
-                        null,
-                        authorities
-                );
-
-        // 7. Generate a new JWT containing seller role
-        String jwt = jwtProvider.generateToken(
-                authentication,
-                savedUser.getId()
-        );
-
-        // 8. Return updated profile and JWT
-        return new AuthDataResponse(
-                jwt,
-                userMapper.toResponse(savedUser)
-        );
+        // 6. Return a new JWT containing the updated roles.
+        return createAuthResponse(savedUser);
     }
+
+
+    // =========================================================
+    // 9. LOGOUT
+    // =========================================================
 
     @Override
     public void logout(String token) {
 
         try {
 
-            // Validate JWT signature and expiration
+            // Validate JWT and obtain its expiry time.
             Instant expiration = jwtProvider.extractExpiration(token);
 
-            // Add token to Redis blacklist
+            // Revoke token in Redis until its original expiry.
             tokenBlacklistService.revoke(
                     token,
                     expiration
             );
 
-        } catch (JwtException | IllegalArgumentException ex) {
+        } catch (JwtException | IllegalArgumentException exception) {
 
             throw new ResponseStatusException(
                     HttpStatus.UNAUTHORIZED,
                     "Invalid or expired JWT token"
             );
         }
-    }
-
-    private EnumSet<UserRole> resolveRegistrationRoles(
-            UserRole requestedRole
-    ) {
-
-        if (requestedRole == null) {
-            requestedRole = UserRole.CUSTOMER;
-        }
-
-        // ADMIN cannot register through public registration.
-        if (requestedRole == UserRole.ADMIN) {
-            throw new ResponseStatusException(
-                    HttpStatus.FORBIDDEN,
-                    "Admin registration is not allowed"
-            );
-        }
-
-        EnumSet<UserRole> roles =
-                EnumSet.of(UserRole.CUSTOMER);
-
-        if (requestedRole == UserRole.SELLER_OWNER) {
-            roles.add(UserRole.SELLER_OWNER);
-        }
-
-        UserRoleValidator.validate(roles);
-
-        return roles;
     }
 }
