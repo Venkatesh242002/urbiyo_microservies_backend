@@ -3,11 +3,12 @@ server:
 
 spring:
   application:
-    name: address-service
+    name: address-services
+
   datasource:
-    url: ${CUSTOMER_DB_URL:jdbc:mysql://localhost:3306/urbiyo_address_db}
-    username: ${DB_USERNAME:root}
-    password: ${DB_PASSWORD:root12345}
+    url: jdbc:mysql://localhost:3306/urbiyo_address_db
+    username: root
+    password: root12345
     driver-class-name: com.mysql.cj.jdbc.Driver
 
   jpa:
@@ -17,24 +18,6 @@ spring:
     properties:
       hibernate:
         format_sql: true
-
-  kafka:
-    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9094}
-
-    consumer:
-      group-id: customer-service
-      auto-offset-reset: earliest
-      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
-      value-deserializer: org.springframework.kafka.support.serializer.JacksonJsonDeserializer
-      properties:
-        "[spring.json.value.default.type]": com.vlr.events.UserRegisteredEvent
-        "[spring.json.trusted.packages]": com.vlr.events
-        "[spring.json.use.type.headers]": false
-
-app:
-  kafka:
-    topics:
-      user-registered: user.registered
 
 eureka:
   client:

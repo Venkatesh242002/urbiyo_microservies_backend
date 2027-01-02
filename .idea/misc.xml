@@ -10,6 +10,7 @@
         <option value="$PROJECT_DIR$/cloud/api-gateway/pom.xml" />
         <option value="$PROJECT_DIR$/services/customer-services/pom.xml" />
         <option value="$PROJECT_DIR$/services/address-service/pom.xml" />
+        <option value="$PROJECT_DIR$/services/business-service/pom.xml" />
       </list>
     </option>
   </component>

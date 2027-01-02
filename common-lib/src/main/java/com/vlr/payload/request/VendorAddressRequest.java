@@ -9,6 +9,10 @@ import java.math.BigDecimal;
 
 public record VendorAddressRequest(
 
+        @NotBlank(message = "Vendor Id is required")
+        @Size(max = 255)
+        String vendorId,
+
         @NotNull(message = "Address owner type is required")
         AddressOwnerType ownerType,
 

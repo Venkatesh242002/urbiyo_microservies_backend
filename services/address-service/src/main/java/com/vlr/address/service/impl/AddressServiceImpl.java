@@ -168,19 +168,19 @@ public class AddressServiceImpl implements AddressService {
     @Override
     @Transactional
     public VendorAddressResponse addVendorAddress(
-            String vendorId,
+
             VendorAddressRequest request
     ) {
         validateVendorOwnerType(request.ownerType());
 
-        if (repository.existsByOwnerId(vendorId)) {
+        if (repository.existsByOwnerId(request.vendorId())) {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT,
                     "Vendor address already exists. Update the existing address."
             );
         }
 
-        Address address = mapper.toVendorEntity(request, vendorId);
+        Address address = mapper.toVendorEntity(request, request.vendorId());
 
         Address savedAddress = repository.save(address);
 
@@ -198,12 +198,12 @@ public class AddressServiceImpl implements AddressService {
     @Override
     @Transactional
     public VendorAddressResponse updateVendorAddress(
-            String vendorId,
+
             VendorAddressRequest request
     ) {
         validateVendorOwnerType(request.ownerType());
 
-        Address address = findVendorAddress(vendorId);
+        Address address = findVendorAddress(request.vendorId());
 
         mapper.updateVendorEntity(address, request);
 

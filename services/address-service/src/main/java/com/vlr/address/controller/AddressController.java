@@ -157,11 +157,10 @@ public class AddressController {
 
     @PostMapping("/vendor-addresses/me")
     public ResponseEntity<ApiResponse<VendorAddressResponse>> addVendorAddress(
-            @RequestHeader("X-Vendor-Id") String vendorId,
             @Valid @RequestBody VendorAddressRequest request
     ) {
         VendorAddressResponse response =
-                addressService.addVendorAddress(vendorId, request);
+                addressService.addVendorAddress( request);
 
         return ResponseEntity.status(HttpStatus.CREATED).body(
                 ApiResponse.success(
@@ -173,9 +172,9 @@ public class AddressController {
         );
     }
 
-    @GetMapping("/vendor-addresses/me")
+    @GetMapping("/vendor-addresses/{vendorId}")
     public ResponseEntity<ApiResponse<VendorAddressResponse>> getVendorAddress(
-            @RequestHeader("X-Vendor-Id") String vendorId
+            @PathVariable("vendorId") String vendorId
     ) {
         VendorAddressResponse response =
                 addressService.getVendorAddress(vendorId);
@@ -192,12 +191,12 @@ public class AddressController {
 
     @PutMapping("/vendor-addresses/me")
     public ResponseEntity<ApiResponse<VendorAddressResponse>> updateVendorAddress(
-            @RequestHeader("X-Vendor-Id") String vendorId,
+
             @Valid @RequestBody VendorAddressRequest request
     ) {
         VendorAddressResponse response =
                 addressService.updateVendorAddress(
-                        vendorId,
+
                         request
                 );
 
@@ -211,9 +210,9 @@ public class AddressController {
         );
     }
 
-    @DeleteMapping("/vendor-addresses/me")
+    @DeleteMapping("/vendor-addresses/{vendorId}")
     public ResponseEntity<ApiResponse<Void>> deleteVendorAddress(
-            @RequestHeader("X-Vendor-Id") String vendorId
+            @PathVariable("vendorId")  String vendorId
     ) {
         addressService.deleteVendorAddress(vendorId);
 

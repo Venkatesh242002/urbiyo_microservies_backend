@@ -42,7 +42,7 @@ public interface AddressService {
 
     // Vendor APIs
     VendorAddressResponse addVendorAddress(
-            String vendorId,
+
             VendorAddressRequest request
     );
 
@@ -51,7 +51,7 @@ public interface AddressService {
     );
 
     VendorAddressResponse updateVendorAddress(
-            String vendorId,
+
             VendorAddressRequest request
     );
 

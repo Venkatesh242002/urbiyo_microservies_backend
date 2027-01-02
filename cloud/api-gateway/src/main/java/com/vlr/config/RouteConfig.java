@@ -174,8 +174,33 @@ public class RouteConfig {
                 )
 
                 .build();
+    }// ------------------------------------------
+    // 4. address SERVICE ROUTES
+    // ------------------------------------------
+    // JWT required for customer operations.
+
+    @Bean
+    public RouterFunction<ServerResponse> addressServiceRoutes() {
+
+        return GatewayRouterFunctions.route("address-service-routes")
+
+                .route(
+                        RequestPredicates.path("/api/v1/customer-addresses/**"),
+                        HandlerFunctions.http()
+                ) .route(
+                        RequestPredicates.path("/api/v1/vendor-addresses/**"),
+                        HandlerFunctions.http()
+                )
+
+                .before(this::jwtAuthFilter)
+
+                .filter(
+                        LoadBalancerFilterFunctions.lb("address-services")
+                )
+
+                .build();
     } // ------------------------------------------
-    // 4. Vendor SERVICE ROUTES
+    // 5. Vendor SERVICE ROUTES
     // ------------------------------------------
     // JWT required for customer operations.
 
